@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using LastStand.MapLocation.Android;
 using LastStand.MapLocation.Core;
 using LastStand.MapLocation.Loot;
 using LastStand.MapLocation.Player;
+using LastStand.MapLocation.SafeZone;
 using LastStand.MapLocation.UI;
 using LastStand.MapLocation.World;
 using UnityEngine;
@@ -12,13 +14,18 @@ namespace LastStand.MapLocation
 {
     /// <summary>
     /// Root bootstrap assembling the 4-region Map, Buildings/Doors, Auto Loot Spawner,
-    /// Player Controller, Real-Time Mini Map, and Pin Marker UI in LastStandMap.unity.
+    /// Player Controller, Real-Time Mini Map, Safe Zone, and Android 5.0+ Optimization in LastStandMap.unity.
     /// </summary>
     public sealed class MapAndLocationBootstrap : MonoBehaviour
     {
         private void Start()
         {
-            Application.targetFrameRate = Application.isMobilePlatform ? 60 : 120;
+            var compatRoot = new GameObject("AndroidCompatibilitySystem");
+            var gfx = compatRoot.AddComponent<GraphicsSettingsManager>();
+            var compat = compatRoot.AddComponent<AndroidCompatibilityManager>();
+            compatRoot.AddComponent<ObjectPoolManager>();
+            compatRoot.AddComponent<AndroidAssetStreamingManager>();
+            gfx.ApplyAutoPreset(compat.DetectedAndroidApiLevel);
 
             var worldGen = new GameObject("MapWorldGenerator").AddComponent<MapWorldGenerator>();
             worldGen.GenerateWorld(2026);
@@ -36,6 +43,7 @@ namespace LastStand.MapLocation
             var camGo = new GameObject("PlayerFollowCamera");
             var cam = camGo.AddComponent<Camera>();
             cam.tag = "MainCamera";
+            PerformanceOptimizer.ConfigureCameraRenderDistances(cam);
 
             var movement = playerGo.AddComponent<PlayerMapMovementController>();
             movement.BindCamera(cam);
@@ -51,6 +59,17 @@ namespace LastStand.MapLocation
             var pinSystem = new GameObject("LocationPinSystem").AddComponent<LocationPinSystem>();
 
             BuildCanvasHud(playerGo.transform, movement, lootCollector, pinSystem);
+
+            // Safe Zone 3-minute phase system integrated with HUD & MiniMap
+            var safeZoneGo = new GameObject("SafeZoneSystem");
+            safeZoneGo.AddComponent<SafeZoneManager>();
+            safeZoneGo.AddComponent<SafeZoneTimer>();
+            var szDamage = safeZoneGo.AddComponent<SafeZoneDamage>();
+            safeZoneGo.AddComponent<SafeZoneUI>();
+            safeZoneGo.AddComponent<SafeZoneMinimap>();
+            var szController = safeZoneGo.AddComponent<SafeZoneController>();
+            szDamage.SetLocalPlayer(playerGo.transform);
+            szController.BeginSafeZoneMatch(2026);
         }
 
         private static void BuildCanvasHud(

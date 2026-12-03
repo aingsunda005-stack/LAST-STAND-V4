@@ -9,7 +9,7 @@ on:
 
 jobs:
   build-unity-android-apk:
-    name: Build Android APK (Unity 2022.3 LTS)
+    name: Build Android 5.0+ Release APK (Unity 2022.3 LTS)
     runs-on: ubuntu-latest
 
     steps:
@@ -23,20 +23,53 @@ jobs:
             exit 1
           fi
 
+      - name: Setup Java 17 & Android Release Keystore
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Prepare Release Signing Keystore
+        run: |
+          mkdir -p "$RUNNER_TEMP/keystore"
+          KEYSTORE_FILE="$RUNNER_TEMP/keystore/laststand-release.keystore"
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$KEYSTORE_FILE"
+            KS_PASS="${{ secrets.ANDROID_KEYSTORE_PASS }}"
+            KS_ALIAS="${{ secrets.ANDROID_KEY_ALIAS }}"
+            KEY_PASS="${{ secrets.ANDROID_KEY_PASS }}"
+          else
+            KS_PASS=$(openssl rand -hex 16)
+            KS_ALIAS="laststand_release"
+            KEY_PASS="$KS_PASS"
+            keytool -genkey -v -keystore "$KEYSTORE_FILE" \
+              -storepass "$KS_PASS" -alias "$KS_ALIAS" -keypass "$KEY_PASS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=LAST STAND,O=LastStandStudio,C=ID"
+          fi
+          echo "LASTSTAND_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "LASTSTAND_KEYSTORE_PASS=$KS_PASS" >> "$GITHUB_ENV"
+          echo "LASTSTAND_KEY_ALIAS=$KS_ALIAS" >> "$GITHUB_ENV"
+          echo "LASTSTAND_KEY_PASS=$KEY_PASS" >> "$GITHUB_ENV"
+
       - name: Cache Unity Library
         uses: actions/cache@v4
         with:
           path: Library
-          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          key: Library-Android-API21-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            Library-Android-
+            Library-Android-API21-
 
-      - name: Build Android APK via Unity Android Build Support
+      - name: Build Android 5.0+ Release APK via Unity Android Build Support
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          LASTSTAND_KEYSTORE_PATH: ${{ env.LASTSTAND_KEYSTORE_PATH }}
+          LASTSTAND_KEYSTORE_PASS: ${{ env.LASTSTAND_KEYSTORE_PASS }}
+          LASTSTAND_KEY_ALIAS: ${{ env.LASTSTAND_KEY_ALIAS }}
+          LASTSTAND_KEY_PASS: ${{ env.LASTSTAND_KEY_PASS }}
         with:
           projectPath: .
           unityVersion: 2022.3.40f1
@@ -45,7 +78,7 @@ jobs:
           buildName: LastStand-MapLocation
           buildsPath: build/Android
 
-      - name: Verify Generated APK Artifact
+      - name: Verify Generated APK Artifact & Signature
         run: |
           APK_FILE=$(find build/Android -name "*.apk" | head -n 1)
           if [ -z "$APK_FILE" ] || [ ! -s "$APK_FILE" ]; then
@@ -53,6 +86,10 @@ jobs:
             exit 1
           fi
           echo "Generated APK: $APK_FILE ($(du -h "$APK_FILE" | cut -f1))"
+          APKSIGNER=$(find /usr/local/lib/android/sdk/build-tools -name "apksigner" 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose "$APK_FILE"
+          fi
 
       - name: Upload Android APK as GitHub Actions Artifact
         uses: actions/upload-artifact@v4

@@ -134,6 +134,12 @@ namespace LastStand.MapLocation.Lobby
 
         private IEnumerator PostJson(string route, string jsonBody, Action<bool, string> onDone)
         {
+            if (Application.internetReachability == NetworkReachability.NotReachable)
+            {
+                onDone?.Invoke(false, "Tidak ada koneksi internet. Periksa jaringan Anda.");
+                yield break;
+            }
+
             if (string.IsNullOrEmpty(_bearerToken))
             {
                 onDone?.Invoke(false, "Session token missing.");
@@ -145,6 +151,7 @@ namespace LastStand.MapLocation.Lobby
                 byte[] bodyRaw = Encoding.UTF8.GetBytes(jsonBody);
                 req.uploadHandler = new UploadHandlerRaw(bodyRaw);
                 req.downloadHandler = new DownloadHandlerBuffer();
+                req.timeout = 12;
                 req.SetRequestHeader("Content-Type", "application/json");
                 req.SetRequestHeader("Authorization", "Bearer " + _bearerToken);
 

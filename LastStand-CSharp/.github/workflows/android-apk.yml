@@ -46,15 +46,25 @@ jobs:
           echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
           yes | sdkmanager --licenses > /dev/null || true
 
-      - name: Generate Debug Keystore
+      - name: Generate Release Keystore
         run: |
           mkdir -p "$HOME/.android"
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkey -v -keystore "$HOME/.android/debug.keystore" \
-              -storepass android -alias androiddebugkey -keypass android \
+          KS_FILE="$HOME/.android/laststand-release.keystore"
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "$KS_FILE"
+            KS_USER="${{ secrets.ANDROID_KEY_ALIAS }}"
+            KS_PASS="${{ secrets.ANDROID_KEYSTORE_PASS }}"
+          else
+            KS_USER="laststand_release"
+            KS_PASS=$(openssl rand -hex 16)
+            keytool -genkey -v -keystore "$KS_FILE" \
+              -storepass "$KS_PASS" -alias "$KS_USER" -keypass "$KS_PASS" \
               -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+              -dname "CN=LAST STAND,O=LastStandStudio,C=ID"
           fi
+          echo "GODOT_RELEASE_KEYSTORE=$KS_FILE" >> "$GITHUB_ENV"
+          echo "GODOT_RELEASE_USER=$KS_USER" >> "$GITHUB_ENV"
+          echo "GODOT_RELEASE_PASS=$KS_PASS" >> "$GITHUB_ENV"
 
       - name: Download Godot 4.3 .NET (Mono) & Export Templates
         run: |
@@ -71,7 +81,7 @@ jobs:
           mv "$HOME/templates_tmp/templates/"* "$HOME/.local/share/godot/export_templates/4.3.stable.mono/"
           rm -rf templates.tpz "$HOME/templates_tmp"
 
-      - name: Configure Godot Android SDK Settings & Export APK
+      - name: Configure Godot Android SDK Settings & Export Signed Release APK
         run: |
           mkdir -p "$HOME/.config/godot" build/android
           SDK_DIR="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
@@ -81,14 +91,16 @@ jobs:
           [resource]
           export/android/android_sdk_path = "${SDK_DIR}"
           export/android/java_sdk_path = "${JAVA_HOME}"
-          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
           EOF
+
+          python3 -c 'import os; p="src/LastStand.Game/export_presets.cfg"; txt=open(p,encoding="utf-8").read(); q=chr(34); blk="keystore/release="+q+os.environ["GODOT_RELEASE_KEYSTORE"]+q+"\nkeystore/release_user="+q+os.environ["GODOT_RELEASE_USER"]+q+"\nkeystore/release_password="+q+os.environ["GODOT_RELEASE_PASS"]+q+"\n"; open(p,"w",encoding="utf-8").write(txt.replace("permissions/vibrate=true","permissions/vibrate=true\n"+blk,1))'
 
           "$HOME/godot/godot" --headless --path src/LastStand.Game --import --quit || true
           dotnet build src/LastStand.Game/LastStand.Game.csproj -c Release
-          "$HOME/godot/godot" --headless --path src/LastStand.Game --export-debug "Android" "$OUT_APK"
+          "$HOME/godot/godot" --headless --path src/LastStand.Game --export-release "Android" "$OUT_APK"
+
+          "${SDK_DIR}/build-tools/34.0.0/apksigner" verify --verbose "$OUT_APK"
+          "${SDK_DIR}/build-tools/34.0.0/aapt2" dump badging "$OUT_APK" | grep -E "sdkVersion|targetSdkVersion|native-code" || true
 
       - name: Upload Android APK Artifact
         uses: actions/upload-artifact@v4

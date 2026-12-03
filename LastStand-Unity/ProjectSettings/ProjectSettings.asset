@@ -8,7 +8,11 @@ PlayerSettings:
   AndroidProfiler: 0
   AndroidFilterTouchesWhenObscured: 0
   AndroidEnableSustainedPerformanceMode: 0
-  defaultScreenOrientation: 3
+  defaultScreenOrientation: 4
+  allowedAutorotateToPortrait: 0
+  allowedAutorotateToPortraitUpsideDown: 0
+  allowedAutorotateToLandscapeRight: 1
+  allowedAutorotateToLandscapeLeft: 1
   AndroidSplashScreenScale: 0
   androidSplashScreen: {fileID: 0}
   companyName: LastStandStudio
@@ -24,13 +28,13 @@ PlayerSettings:
     Android: 1
     Standalone: 1
   bundleVersion: 1.0.0
-  AndroidMinSdkVersion: 24
+  AndroidMinSdkVersion: 21
   AndroidTargetSdkVersion: 34
-  AndroidPreferredInstallLocation: 1
+  AndroidPreferredInstallLocation: 0
   scriptingBackend:
     Android: 1
     Standalone: 0
-  AndroidTargetArchitectures: 2
+  AndroidTargetArchitectures: 3
   AndroidBuildSystem: 1
   AndroidCreateSymbols: 0
   AndroidUseCustomKeystore: 0
@@ -41,6 +45,6 @@ PlayerSettings:
     Android: 1
     Standalone: 1
   gpuSkinning: 1
-  graphicsJobs: 1
+  graphicsJobs: 0
   mobileMTRendering:
     Android: 1
