@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "PlayerCloudProfile": {
+      "title": "Player Cloud Profile",
+      "description": "Cloud-synchronized progression, loadout, and settings for an authenticated LAST STAND operator.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "playerId": { "type": "string", "minLength": 4, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nickname": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "avatarId": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "authProvider": { "type": "string", "enum": ["google", "facebook", "guest"] },
+        "level": { "type": "integer" },
+        "exp": { "type": "integer" },
+        "nextLevelExp": { "type": "integer" },
+        "rankTier": { "type": "string", "maxLength": 32 },
+        "rankPoints": { "type": "integer" },
+        "gold": { "type": "integer" },
+        "diamond": { "type": "integer" },
+        "stats": { "type": "object" },
+        "loadout": { "type": "object" },
+        "ownedIds": { "type": "array" },
+        "dailyLoginDay": { "type": "integer" },
+        "lastDailyClaimDate": { "type": "string", "maxLength": 16 },
+        "battlePassLevel": { "type": "integer" },
+        "battlePassExp": { "type": "integer" },
+        "battlePassPremium": { "type": "boolean" },
+        "claimedBattlePassTiers": { "type": "array" },
+        "settings": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "playerId",
+        "nickname",
+        "avatarId",
+        "authProvider",
+        "level",
+        "exp",
+        "nextLevelExp",
+        "rankTier",
+        "rankPoints",
+        "gold",
+        "diamond",
+        "stats",
+        "loadout",
+        "ownedIds",
+        "dailyLoginDay",
+        "lastDailyClaimDate",
+        "battlePassLevel",
+        "battlePassExp",
+        "battlePassPremium",
+        "claimedBattlePassTiers",
+        "settings",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlayerPrivateIdentity": {
+      "title": "Player Private Identity",
+      "description": "Isolated PII document containing email, avatar photo URL, and linked providers for the owning user only.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 4, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "photoUrl": { "type": "string", "maxLength": 512 },
+        "linkedProviders": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "linkedProviders", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/players/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerCloudProfile" },
+      "description": "Owner-only game progression and customization profile."
+    },
+    "/players/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/PlayerPrivateIdentity" },
+      "description": "Owner-only isolated PII identity record."
+    }
+  }
+}

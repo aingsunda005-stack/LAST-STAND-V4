@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!78 &1
+TagManager:
+  serializedVersion: 2
+  tags:
+  - RegionKota
+  - RegionDesa
+  - RegionHutan
+  - RegionPelabuhan
+  - BuildingDoor
+  - LootItem
+  - MapPin
+  layers:
+  - Default
+  - TransparentFX
+  - Ignore Raycast
+  -
+  - Water
+  - UI
+  -
+  -
+  - Terrain
+  - Buildings
+  - EnvironmentProps
+  - Loot
+  - MinimapOnly
+  m_SortingLayers:
+  - name: Default
+    uniqueID: 0
+    locked: 0

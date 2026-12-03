@@ -1,0 +1,8 @@
+{
+  "name": "LAST STAND — Battle Royale C# System",
+  "description": "Modular C# Battle Royale system (50-player match, transport airplane, animated parachute drop, shrinking circular safe zone, and LAST STAND WINNER) with Godot 4.3 Android APK CI and live interactive arena.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

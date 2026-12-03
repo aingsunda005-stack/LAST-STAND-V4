@@ -1,0 +1,67 @@
+name: Unity Android APK Build (LAST STAND Map System)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-unity-android-apk:
+    name: Build Android APK (Unity 2022.3 LTS)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate Unity License & Credentials Secrets
+        run: |
+          if [ -z "${{ secrets.UNITY_LICENSE }}" ] && ( [ -z "${{ secrets.UNITY_EMAIL }}" ] || [ -z "${{ secrets.UNITY_PASSWORD }}" ] ); then
+            echo "::error title=Missing Unity License Secrets::Unity CI requires UNITY_LICENSE (or UNITY_EMAIL + UNITY_PASSWORD + UNITY_SERIAL) in GitHub Repository Secrets. Follow README.md under 'GitHub Actions Setup' to export your license."
+            exit 1
+          fi
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: |
+            Library-Android-
+
+      - name: Build Android APK via Unity Android Build Support
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: .
+          unityVersion: 2022.3.40f1
+          targetPlatform: Android
+          androidExportType: androidPackage
+          buildName: LastStand-MapLocation
+          buildsPath: build/Android
+
+      - name: Verify Generated APK Artifact
+        run: |
+          APK_FILE=$(find build/Android -name "*.apk" | head -n 1)
+          if [ -z "$APK_FILE" ] || [ ! -s "$APK_FILE" ]; then
+            echo "::error title=APK Output Missing::Unity build completed without producing a valid .apk file in build/Android."
+            exit 1
+          fi
+          echo "Generated APK: $APK_FILE ($(du -h "$APK_FILE" | cut -f1))"
+
+      - name: Upload Android APK as GitHub Actions Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LastStand-MapLocation-Android-APK
+          path: build/Android/*.apk
+          if-no-files-found: error
+
+      - name: Clear Failure Diagnostics
+        if: failure()
+        run: |
+          echo "::error title=Unity Android APK Build Failed::Check failed step above. Verify UNITY_LICENSE secret, Unity 2022.3.40f1 Android Build Support, and C# scripts under Assets/Scripts/."

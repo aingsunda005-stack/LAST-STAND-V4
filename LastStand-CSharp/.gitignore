@@ -1,0 +1,29 @@
+# .NET / C# Build Artifacts
+bin/
+obj/
+*.user
+*.suo
+*.cache
+TestResults/
+*.trx
+*.coverage
+
+# Godot 4 .NET
+.godot/
+*.translation
+*.import
+export_credentials.cfg
+
+# Android Build Outputs
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

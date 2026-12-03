@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: "Outfit", system-ui, sans-serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-family: var(--font-sans);
+    background-color: #070d16;
+    color: #f8fafc;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-text-stroke {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px rgba(7, 11, 16, 0.85);
+}
+
+@keyframes lsPanelSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes lsShimmerSweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.ls-panel-enter {
+  animation: lsPanelSlideIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ls-btn-press {
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.ls-btn-press:active {
+  transform: scale(0.97);
+}
+
+.ls-start-btn {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 24px rgba(245, 183, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.ls-start-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  transition: transform 500ms ease;
+  pointer-events: none;
+}
+
+.ls-start-btn:hover::after {
+  transform: translateX(260%) skewX(-18deg);
+}
+
+@keyframes lsFirstBloodCamera {
+  0% {
+    transform: scale(1.02) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.085) translate3d(-1.4%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(1.1%, -0.3%, 0);
+  }
+}
+
+@keyframes lsTapPulse {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: scale(0.985);
+    text-shadow: 0 0 14px rgba(249, 115, 22, 0.35);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+    text-shadow: 0 0 28px rgba(245, 158, 11, 0.9), 0 0 54px rgba(239, 68, 68, 0.55);
+  }
+}
+
+@keyframes lsLogoGlowPulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 18px rgba(249, 115, 22, 0.5)) drop-shadow(0 0 42px rgba(234, 88, 12, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 28px rgba(251, 191, 36, 0.85)) drop-shadow(0 0 64px rgba(239, 68, 68, 0.55));
+  }
+}
+
+.ls-first-blood-pan {
+  animation: lsFirstBloodCamera 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.ls-tap-pulse {
+  animation: lsTapPulse 2.1s ease-in-out infinite;
+}
+
+.ls-logo-glow {
+  animation: lsLogoGlowPulse 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-panel-enter,
+  .ls-btn-press,
+  .ls-start-btn::after,
+  .ls-first-blood-pan,
+  .ls-tap-pulse,
+  .ls-logo-glow {
+    animation: none !important;
+    transition: none !important;
+  }
+}

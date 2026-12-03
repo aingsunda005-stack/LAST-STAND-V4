@@ -1,0 +1,31 @@
+[gd_scene load_steps=6 format=3 uid="uid://laststandmainarena"]
+
+[ext_resource type="Script" path="res://Scripts/BattleRoyaleBootstrap.cs" id="1_boot"]
+[ext_resource type="Script" path="res://Scripts/AirplaneNode.cs" id="2_plane"]
+[ext_resource type="Script" path="res://Scripts/ParachuteAnimator.cs" id="3_chute"]
+[ext_resource type="Script" path="res://Scripts/SafeZoneVisuals.cs" id="4_zone"]
+[ext_resource type="Script" path="res://Scripts/BattleRoyaleHud.cs" id="5_hud"]
+
+[node name="MainArena" type="Node3D"]
+script = ExtResource("1_boot")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 500, 450, 500)
+light_energy = 1.15
+shadow_enabled = true
+
+[node name="CameraRig" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 500, 140, 580)
+fov = 60.0
+
+[node name="AirplaneNode" type="Node3D" parent="."]
+script = ExtResource("2_plane")
+
+[node name="LocalPlayerRig" type="Node3D" parent="."]
+script = ExtResource("3_chute")
+
+[node name="SafeZoneVisuals" type="Node3D" parent="."]
+script = ExtResource("4_zone")
+
+[node name="BattleRoyaleHud" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")

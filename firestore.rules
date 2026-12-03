@@ -1,0 +1,199 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId && request.auth.token.email_verified == true;
+    }
+
+    function isValidLoadoutMap(loadout) {
+      return loadout is map
+        && loadout.keys().hasAll([
+          'character', 'outfit', 'hair', 'shoes', 'accessory',
+          'weaponSkin', 'pet', 'petSkin', 'parachute', 'equippedEmote'
+        ])
+        && loadout.keys().hasOnly([
+          'character', 'outfit', 'hair', 'shoes', 'accessory',
+          'weaponSkin', 'pet', 'petSkin', 'parachute', 'equippedEmote'
+        ])
+        && loadout.character is string && loadout.character.size() <= 40
+        && loadout.outfit is string && loadout.outfit.size() <= 40
+        && loadout.hair is string && loadout.hair.size() <= 40
+        && loadout.shoes is string && loadout.shoes.size() <= 40
+        && loadout.accessory is string && loadout.accessory.size() <= 40
+        && loadout.weaponSkin is string && loadout.weaponSkin.size() <= 40
+        && loadout.pet is string && loadout.pet.size() <= 40
+        && loadout.petSkin is string && loadout.petSkin.size() <= 40
+        && loadout.parachute is string && loadout.parachute.size() <= 40
+        && loadout.equippedEmote is string && loadout.equippedEmote.size() <= 40;
+    }
+
+    function isValidStatsMap(stats) {
+      return stats is map
+        && stats.keys().hasAll(['matchesPlayed', 'wins', 'kills', 'deaths', 'top10Count', 'damageDealt'])
+        && stats.keys().hasOnly(['matchesPlayed', 'wins', 'kills', 'deaths', 'top10Count', 'damageDealt'])
+        && stats.matchesPlayed is int && stats.matchesPlayed >= 0
+        && stats.wins is int && stats.wins >= 0
+        && stats.kills is int && stats.kills >= 0
+        && stats.deaths is int && stats.deaths >= 0
+        && stats.top10Count is int && stats.top10Count >= 0
+        && stats.damageDealt is int && stats.damageDealt >= 0;
+    }
+
+    function isValidSettingsMap(s) {
+      return s is map
+        && s.keys().hasAll([
+          'graphicsQuality', 'targetFps', 'masterVolume', 'musicVolume', 'sfxVolume',
+          'cameraSensitivity', 'adsSensitivity', 'controlLayout', 'language',
+          'downloadedPacks', 'lodBias', 'dynamicResolution', 'shadowsEnabled',
+          'occlusionCulling', 'textureCompression'
+        ])
+        && s.keys().hasOnly([
+          'graphicsQuality', 'targetFps', 'masterVolume', 'musicVolume', 'sfxVolume',
+          'cameraSensitivity', 'adsSensitivity', 'controlLayout', 'language',
+          'downloadedPacks', 'lodBias', 'dynamicResolution', 'shadowsEnabled',
+          'occlusionCulling', 'textureCompression'
+        ])
+        && s.graphicsQuality is string && s.graphicsQuality in ['Low', 'Medium', 'High', 'Ultra']
+        && s.targetFps is int && s.targetFps in [30, 60, 90]
+        && s.masterVolume is number && s.masterVolume >= 0 && s.masterVolume <= 1
+        && s.musicVolume is number && s.musicVolume >= 0 && s.musicVolume <= 1
+        && s.sfxVolume is number && s.sfxVolume >= 0 && s.sfxVolume <= 1
+        && s.cameraSensitivity is number && s.cameraSensitivity >= 0.1 && s.cameraSensitivity <= 5
+        && s.adsSensitivity is number && s.adsSensitivity >= 0.1 && s.adsSensitivity <= 5
+        && s.controlLayout is string && s.controlLayout in ['standard', 'claw_3', 'pro_4']
+        && s.language is string && s.language in ['en', 'id']
+        && s.downloadedPacks is list && s.downloadedPacks.size() <= 16
+        && (s.downloadedPacks.size() == 0 || s.downloadedPacks[0] is string)
+        && s.lodBias is number && s.lodBias >= 0.3 && s.lodBias <= 2.5
+        && s.dynamicResolution is bool
+        && s.shadowsEnabled is bool
+        && s.occlusionCulling is bool
+        && s.textureCompression is bool;
+    }
+
+    function isValidPlayerCloudProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'playerId', 'nickname', 'avatarId', 'authProvider',
+          'level', 'exp', 'nextLevelExp', 'rankTier', 'rankPoints',
+          'gold', 'diamond', 'stats', 'loadout', 'ownedIds',
+          'dailyLoginDay', 'lastDailyClaimDate', 'battlePassLevel',
+          'battlePassExp', 'battlePassPremium', 'claimedBattlePassTiers',
+          'settings', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'playerId', 'nickname', 'avatarId', 'authProvider',
+          'level', 'exp', 'nextLevelExp', 'rankTier', 'rankPoints',
+          'gold', 'diamond', 'stats', 'loadout', 'ownedIds',
+          'dailyLoginDay', 'lastDailyClaimDate', 'battlePassLevel',
+          'battlePassExp', 'battlePassPremium', 'claimedBattlePassTiers',
+          'settings', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && data.playerId is string && data.playerId.size() >= 4 && data.playerId.size() <= 64 && data.playerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.nickname is string && data.nickname.size() >= 2 && data.nickname.size() <= 20
+        && data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 32
+        && data.authProvider is string && data.authProvider in ['google', 'facebook', 'guest']
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.exp is int && data.exp >= 0 && data.exp <= 10000000
+        && data.nextLevelExp is int && data.nextLevelExp >= 100 && data.nextLevelExp <= 10000000
+        && data.rankTier is string && data.rankTier.size() >= 1 && data.rankTier.size() <= 32
+        && data.rankPoints is int && data.rankPoints >= 0 && data.rankPoints <= 100000
+        && data.gold is int && data.gold >= 0 && data.gold <= 99999999
+        && data.diamond is int && data.diamond >= 0 && data.diamond <= 99999999
+        && isValidStatsMap(data.stats)
+        && isValidLoadoutMap(data.loadout)
+        && data.ownedIds is list && data.ownedIds.size() <= 200
+        && (data.ownedIds.size() == 0 || data.ownedIds[0] is string)
+        && data.dailyLoginDay is int && data.dailyLoginDay >= 1 && data.dailyLoginDay <= 7
+        && data.lastDailyClaimDate is string && data.lastDailyClaimDate.size() <= 16
+        && data.battlePassLevel is int && data.battlePassLevel >= 1 && data.battlePassLevel <= 500
+        && data.battlePassExp is int && data.battlePassExp >= 0 && data.battlePassExp <= 1000
+        && data.battlePassPremium is bool
+        && data.claimedBattlePassTiers is list && data.claimedBattlePassTiers.size() <= 100
+        && (data.claimedBattlePassTiers.size() == 0 || data.claimedBattlePassTiers[0] is int)
+        && isValidSettingsMap(data.settings)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateIdentity(data) {
+      return data.keys().hasAll(['uid', 'linkedProviders', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'photoUrl', 'linkedProviders', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 512))
+        && data.linkedProviders is list && data.linkedProviders.size() >= 1 && data.linkedProviders.size() <= 5
+        && data.linkedProviders[0] is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /players/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPlayerCloudProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPlayerCloudProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().playerId == existing().playerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nickname', 'avatarId', 'authProvider', 'level', 'exp', 'nextLevelExp',
+          'rankTier', 'rankPoints', 'gold', 'diamond', 'stats', 'loadout',
+          'ownedIds', 'dailyLoginDay', 'lastDailyClaimDate', 'battlePassLevel',
+          'battlePassExp', 'battlePassPremium', 'claimedBattlePassTiers',
+          'settings', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'identity' && isVerifiedOwner(userId);
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'identity'
+          && isVerifiedOwner(userId)
+          && isValidPrivateIdentity(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'identity'
+          && isVerifiedOwner(userId)
+          && isValidPrivateIdentity(incoming())
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'photoUrl', 'linkedProviders', 'updatedAt']);
+        allow delete: if false;
+      }
+    }
+  }
+}
