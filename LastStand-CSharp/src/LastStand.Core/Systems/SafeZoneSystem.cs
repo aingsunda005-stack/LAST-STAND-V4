@@ -34,7 +34,9 @@ public sealed class SafeZoneSystem
     private float _shrinkStartRadius;
 
     public int CurrentPhaseIndex { get; private set; }
-    public int CurrentPhaseNumber => CurrentPhaseIndex + 1;
+    public int CurrentPhaseNumber => _config.SafeZonePhases.Count == 0
+        ? 1
+        : Math.Min(CurrentPhaseIndex + 1, _config.SafeZonePhases.Count);
     public SafeZoneStage Stage { get; private set; } = SafeZoneStage.Waiting;
     public float StageTimerSeconds { get; private set; }
     public float CurrentDamagePerSecond { get; private set; }
@@ -60,6 +62,8 @@ public sealed class SafeZoneSystem
 
     private void SetupNextTargetCircle(int phaseIndex)
     {
+        CurrentPhaseIndex = phaseIndex;
+
         if (phaseIndex >= _config.SafeZonePhases.Count)
         {
             Stage = SafeZoneStage.Finalized;
@@ -71,7 +75,6 @@ public sealed class SafeZoneSystem
         }
 
         var phase = _config.SafeZonePhases[phaseIndex];
-        CurrentPhaseIndex = phaseIndex;
         _shrinkStartCenter = CurrentCenter;
         _shrinkStartRadius = CurrentRadius;
         TargetRadius = phase.TargetRadius;
@@ -153,6 +156,12 @@ public sealed class SafeZoneSystem
                 p.Health = MathF.Max(0f, p.Health - CurrentDamagePerSecond * deltaTime);
                 if (p.Health <= 0f)
                 {
+                    if (matchSystem.AliveCount <= 1)
+                    {
+                        p.Health = 1f;
+                        break;
+                    }
+
                     matchSystem.EliminatePlayer(p, $"Collapsed outside Safe Zone (Phase {CurrentPhaseNumber})");
                 }
             }
